@@ -1,31 +1,8 @@
-# subagents-vs-agent-teams
+# Subagents and agent teams
 
-Most people reach for multi-agent systems the moment a task feels complex —
-almost always the wrong instinct. The right question is not "should I use
-multiple agents?" but "**what kind of coordination does this task actually
-need?**" Modern agent stacks (e.g. [Claude's sub-agents](https://docs.claude.com/en/docs/claude-code/sub-agents))
-offer two distinct paradigms that look similar and solve completely different
-problems. This repo implements both over a tiny deterministic mock-LLM
-runtime so you can *run* the difference, watch the message traffic, and
-measure the context economics.
+Compare [subagents](https://docs.claude.com/en/docs/claude-code/sub-agents) and agent teams on a deterministic mock runtime. Follow the messages each agent receives and measure how much context the two coordination patterns consume.
 
-```mermaid
-flowchart TB
-    subgraph SA[Sub-agents: parallelism through isolation]
-        P[parent / coordinator] -->|task| S1[security-reviewer<br/>own context]
-        P -->|task| S2[performance-optimizer<br/>own context]
-        P -->|task| S3[docs-researcher<br/>own context]
-        S1 -.->|distilled result only| P
-        S2 -.->|distilled result only| P
-        S3 -.->|distilled result only| P
-    end
-    subgraph AT[Agent teams: coordination through communication]
-        L[team lead] --> TL[(shared task list<br/>pending / in_progress / done<br/>+ blocked_by deps)]
-        B[backend agent] <--> TL
-        F[frontend agent] <--> TL
-        F <-->|peer-to-peer messages| B
-    end
-```
+![Subagents and agent teams · Architecture and data flow](docs/architecture.svg)
 
 **Sub-agents** are fire-and-forget contractors: own system prompt, own tools,
 clean isolated context, one job. Only the final result returns to the parent —
@@ -44,11 +21,11 @@ and message each other *directly* — a frontend agent can tell the backend
 
 | File | Responsibility |
 | --- | --- |
-| `runtime.py` | Mock runtime: deterministic `MockModel`, `Agent` with an isolated context window, per-agent context accounting. |
-| `subagents.py` | The sub-agent paradigm: `SubAgentDef` registry, description-based routing, parallel fan-out, results-only return, compression metrics. |
-| `teams.py` | The team paradigm: `SharedTaskList` with `blocked_by`, peer-to-peer `MessageBus`, persistent `Teammate`s, `TeamLead` plan/synthesize. |
-| `patterns.py` | The five orchestration patterns as minimal functions: chaining, routing, parallelization (voting + sectioning), orchestrator-worker, evaluator-optimizer. |
-| `compare.py` | Runs everything and prints the decision rules. |
+| [`runtime.py`](runtime.py) | Mock runtime: deterministic `MockModel`, `Agent` with an isolated context window, per-agent context accounting. |
+| [`subagents.py`](subagents.py) | The sub-agent paradigm: `SubAgentDef` registry, description-based routing, parallel fan-out, results-only return, compression metrics. |
+| [`teams.py`](teams.py) | The team paradigm: `SharedTaskList` with `blocked_by`, peer-to-peer `MessageBus`, persistent `Teammate`s, `TeamLead` plan/synthesize. |
+| [`patterns.py`](patterns.py) | The five orchestration patterns as minimal functions: chaining, routing, parallelization (voting + sectioning), orchestrator-worker, evaluator-optimizer. |
+| [`compare.py`](compare.py) | Runs everything and prints the decision rules. |
 
 ## Run it
 
